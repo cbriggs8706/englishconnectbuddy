@@ -44,10 +44,14 @@ export function quizWord(item: {
   english_text: string;
   spanish_text: string;
   portuguese_text: string;
+  swahili_text?: string | null;
+  chuukese_text?: string | null;
+  chinese_text?: string | null;
 }, language: Language) {
   if (language === "es") return item.spanish_text;
   if (language === "pt") return item.portuguese_text;
-  if (language === "sw") return item.english_text;
-  if (language === "chk") return item.english_text;
+  if (language === "sw") return item.swahili_text || item.spanish_text || item.portuguese_text || item.english_text;
+  if (language === "chk") return item.chuukese_text || item.spanish_text || item.portuguese_text || item.english_text;
+  if (language === "zh") return item.chinese_text || item.spanish_text || item.portuguese_text || item.english_text;
   return item.english_text;
 }

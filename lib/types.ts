@@ -1,4 +1,4 @@
-export type Language = "en" | "es" | "pt" | "sw" | "chk";
+export type Language = "en" | "es" | "pt" | "sw" | "chk" | "zh";
 export type FlashcardMode =
   | "image-audio"
   | "image-text"
@@ -31,6 +31,9 @@ export type VocabularyItem = {
   english_sentence: string | null;
   spanish_text: string;
   portuguese_text: string;
+  swahili_text?: string | null;
+  chuukese_text?: string | null;
+  chinese_text?: string | null;
   spanish_transliteration: string | null;
   portuguese_transliteration: string | null;
   ipa: string | null;
@@ -39,14 +42,6 @@ export type VocabularyItem = {
   image_url: string | null;
   audio_url: string | null;
   difficulty_level: number;
-};
-
-export type SentenceScramble = {
-  id: string;
-  lesson_id: string;
-  english_sentence: string;
-  spanish_hint: string | null;
-  portuguese_hint: string | null;
 };
 
 export type LessonPattern = {
@@ -89,6 +84,7 @@ export type Profile = {
   selected_course: string;
   native_language: Language | null;
   is_admin: boolean;
+  is_volunteer: boolean;
   ordinals_perfect_streak: number;
   has_ordinals_medal: boolean;
   ordinals_medal_awarded_at: string | null;
@@ -157,6 +153,35 @@ export type QuizAnswer = {
   is_correct: boolean;
   points: number;
   answered_at: string;
+};
+
+export type WordQuizLanguage = Exclude<Language, "en">;
+
+export type WordQuizSessionStatus =
+  | "waiting_for_volunteer"
+  | "ready"
+  | "active"
+  | "finished"
+  | "cancelled";
+
+export type WordQuizSession = {
+  id: string;
+  student_user_id: string;
+  student_name: string;
+  volunteer_user_id: string | null;
+  volunteer_name: string | null;
+  lesson_id: string;
+  selected_language: WordQuizLanguage;
+  word_ids: string[];
+  responses: boolean[];
+  current_word_index: number;
+  mastered_count: number;
+  score: number | null;
+  status: WordQuizSessionStatus;
+  approved_at: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  created_at: string;
 };
 
 export type VolunteerSlot = {

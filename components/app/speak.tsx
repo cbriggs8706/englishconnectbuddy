@@ -200,6 +200,9 @@ const copyByLanguage: Record<Language, LocalCopy> = {
     nativeLanguageHint: "Choose your native language by clicking the button at the top.",
     allDone: "Great work. Starting a new round.",
   },
+  zh: {
+    ...baseCopyByLanguage.en,
+  },
 };
 
 const PHRASE_STOPWORDS = new Set([

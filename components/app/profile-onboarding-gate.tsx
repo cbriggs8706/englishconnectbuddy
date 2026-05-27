@@ -56,7 +56,7 @@ const baseCopy: Record<
   },
 };
 
-const copy: Record<"en" | "es" | "pt" | "sw" | "chk", (typeof baseCopy)["en"]> = {
+const copy: Record<"en" | "es" | "pt" | "sw" | "chk" | "zh", (typeof baseCopy)["en"]> = {
   ...baseCopy,
   sw: {
     title: "Kamilisha wasifu wako",
@@ -69,6 +69,9 @@ const copy: Record<"en" | "es" | "pt" | "sw" | "chk", (typeof baseCopy)["en"]> =
     error: "Haikuwezekana kuhifadhi wasifu wako.",
   },
   chk: {
+    ...baseCopy.en,
+  },
+  zh: {
     ...baseCopy.en,
   },
 };

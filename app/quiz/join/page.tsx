@@ -58,6 +58,9 @@ const copy: Record<Language, (typeof baseCopy)["en"]> = {
   chk: {
     ...baseCopy.en,
   },
+  zh: {
+    ...baseCopy.en,
+  },
 };
 
 function QuizJoinContent() {

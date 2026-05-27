@@ -32,6 +32,10 @@ export default function AdminPage() {
       title: "Priority Poll Report",
       description: "View each student's ranked learning priorities.",
     },
+    zh: {
+      title: "Priority Poll Report",
+      description: "View each student's ranked learning priorities.",
+    },
   };
   const routes = [
     { href: "/admin/lessons", title: copy.addLesson, description: copy.adminManageLessonsDesc, colors: "from-blue-600 to-cyan-500" },
@@ -67,6 +71,12 @@ export default function AdminPage() {
       title: "Volunteer Scheduler",
       description: "Manage volunteer timeslots, seat counts, and live signup names.",
       colors: "from-lime-600 to-emerald-500",
+    },
+    {
+      href: "/admin/users",
+      title: "User Manager",
+      description: "Review every profile and toggle who is marked as a volunteer.",
+      colors: "from-fuchsia-600 to-pink-500",
     },
   ];
 

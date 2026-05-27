@@ -1,25 +1,43 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { languageNames, t } from "@/lib/i18n";
 import { Language } from "@/lib/types";
 import { useLanguage } from "@/components/providers/language-provider";
 import { Check, Languages, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-const languages: Language[] = ["es", "en", "pt", "sw", "chk"];
+const languages: Language[] = ["es", "en", "pt", "sw", "chk", "zh"];
 
-export function LanguageSwitcher() {
+export function LanguageSwitcher({
+  className,
+  onTrigger,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
+}: {
+  className?: string;
+  onTrigger?: () => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+}) {
   const { language, setLanguage } = useLanguage();
   const copy = t(language);
-  const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const open = controlledOpen ?? uncontrolledOpen;
 
-  useEffect(() => {
-    setMounted(true);
-    return () => setMounted(false);
-  }, []);
+  const setOpen = useCallback(
+    (nextOpen: boolean) => {
+      if (controlledOpen === undefined) {
+        setUncontrolledOpen(nextOpen);
+      }
+      onOpenChange?.(nextOpen);
+    },
+    [controlledOpen, onOpenChange]
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -30,25 +48,33 @@ export function LanguageSwitcher() {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open]);
+  }, [open, setOpen]);
 
   return (
     <>
-      <Button
-        type="button"
-        variant="secondary"
-        size="sm"
-        onClick={() => setOpen(true)}
-        aria-label={`${copy.selectLanguage}: ${languageNames[language]}`}
-        className="h-10 rounded-full border-0 bg-linear-to-r from-cyan-500 to-blue-500 px-4 text-white shadow-sm hover:from-cyan-500/90 hover:to-blue-500/90"
-      >
-        <Languages className="mr-1.5 h-4 w-4" />
-        {languageNames[language]}
-      </Button>
+      {hideTrigger ? null : (
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            onTrigger?.();
+            setOpen(true);
+          }}
+          aria-label={`${copy.selectLanguage}: ${languageNames[language]}`}
+          className={cn(
+            "h-10 rounded-full border-0 bg-linear-to-r from-cyan-500 to-blue-500 px-4 text-white shadow-sm hover:from-cyan-500/90 hover:to-blue-500/90",
+            className
+          )}
+        >
+          <Languages className="mr-1.5 h-4 w-4" />
+          {languageNames[language]}
+        </Button>
+      )}
 
-      {open && mounted
+      {open && typeof document !== "undefined"
         ? createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
           <button
             type="button"
             aria-label="Close language picker"

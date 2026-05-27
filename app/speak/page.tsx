@@ -12,6 +12,7 @@ const subtitleByLanguage: Record<Language, string> = {
   pt: "Diga a palavra em inglês para cada pista.",
   sw: "Sema neno la Kiingereza kwa kila dokezo.",
   chk: "Say the English word for each prompt.",
+  zh: "Say the English word for each prompt.",
 };
 
 export default function SpeakPage() {

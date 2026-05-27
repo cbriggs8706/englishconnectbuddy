@@ -74,6 +74,9 @@ const topCopy: Record<Language, (typeof baseTopCopy)["en"]> = {
   chk: {
     ...baseTopCopy.en,
   },
+  zh: {
+    ...baseTopCopy.en,
+  },
 };
 
 export function LessonConfidencePoll() {

@@ -1,4 +1,13 @@
-import { Language, Lesson, SentenceScramble, VocabularyItem } from "@/lib/types";
+import { Language, Lesson, VocabularyItem } from "@/lib/types";
+
+export function languageLabel(language: Language) {
+  if (language === "es") return "Spanish";
+  if (language === "pt") return "Portuguese";
+  if (language === "sw") return "Swahili";
+  if (language === "chk") return "Chuukese";
+  if (language === "zh") return "Chinese";
+  return "English";
+}
 
 export function lessonTitle(lesson: Lesson, language: Language) {
   if (language === "es") return lesson.title_es;
@@ -26,15 +35,8 @@ export function lessonDescription(lesson: Lesson, language: Language) {
 export function promptText(item: VocabularyItem, language: Language) {
   if (language === "es") return item.spanish_text;
   if (language === "pt") return item.portuguese_text;
-  if (language === "sw") return item.english_text;
-  if (language === "chk") return item.english_text;
+  if (language === "sw") return item.swahili_text || item.spanish_text || item.portuguese_text || item.english_text;
+  if (language === "chk") return item.chuukese_text || item.spanish_text || item.portuguese_text || item.english_text;
+  if (language === "zh") return item.chinese_text || item.spanish_text || item.portuguese_text || item.english_text;
   return item.english_text;
-}
-
-export function sentenceHint(item: SentenceScramble, language: Language) {
-  if (language === "es") return item.spanish_hint;
-  if (language === "pt") return item.portuguese_hint;
-  if (language === "sw") return null;
-  if (language === "chk") return null;
-  return null;
 }

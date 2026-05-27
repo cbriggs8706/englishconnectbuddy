@@ -3,4 +3,4 @@ alter table public.profiles
 
 alter table public.profiles
   add constraint profiles_native_language_check
-  check (native_language in ('en', 'es', 'pt', 'sw', 'chk'));
+  check (native_language in ('en', 'es', 'pt', 'sw', 'chk', 'zh'));

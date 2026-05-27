@@ -219,6 +219,9 @@ const copyByLanguage: Record<Language, LocalCopy> = {
     keepGoing: ["Great pronunciation!", "Excellent clarity!", "Nice job speaking confidently!", "Strong response!"],
     corrections: baseCopyByLanguage.en.corrections,
   },
+  zh: {
+    ...baseCopyByLanguage.en,
+  },
 };
 
 function normalizeText(value: string) {

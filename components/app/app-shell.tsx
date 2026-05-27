@@ -1,6 +1,4 @@
 import { BottomNav } from "@/components/app/bottom-nav";
-import { LanguageSwitcher } from "@/components/app/language-switcher";
-import { ThemeToggle } from "@/components/app/theme-toggle";
 
 export function AppShell({
   title,
@@ -23,10 +21,6 @@ export function AppShell({
             <p className="truncate text-sm font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               {contextLabel}
             </p>
-          </div>
-          <div className="shrink-0 flex items-center gap-2">
-            <LanguageSwitcher />
-            <ThemeToggle />
           </div>
         </div>
       </header>

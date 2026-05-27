@@ -1,4 +1,4 @@
-import { Lesson, SentenceScramble, VocabularyItem } from "@/lib/types";
+import { Lesson, VocabularyItem } from "@/lib/types";
 
 export const demoLessons: Lesson[] = [
   {
@@ -126,22 +126,5 @@ export const demoVocabulary: VocabularyItem[] = [
     image_url: null,
     audio_url: null,
     difficulty_level: 1,
-  },
-];
-
-export const demoScrambles: SentenceScramble[] = [
-  {
-    id: "s1",
-    lesson_id: "demo-lesson-1",
-    english_sentence: "I am learning English today",
-    spanish_hint: "Estoy aprendiendo inglés hoy",
-    portuguese_hint: "Estou aprendendo inglês hoje",
-  },
-  {
-    id: "s2",
-    lesson_id: "demo-lesson-1",
-    english_sentence: "My family studies together",
-    spanish_hint: "Mi familia estudia junta",
-    portuguese_hint: "Minha família estuda junto",
   },
 ];

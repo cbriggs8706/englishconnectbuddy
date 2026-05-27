@@ -8,8 +8,9 @@ create table if not exists public.profiles (
   last_name text,
   nickname text,
   selected_course text not null default 'EC1',
-  native_language text check (native_language in ('en', 'es', 'pt', 'sw', 'chk')),
+  native_language text check (native_language in ('en', 'es', 'pt', 'sw', 'chk', 'zh')),
   is_admin boolean not null default false,
+  is_volunteer boolean not null default false,
   ordinals_perfect_streak integer not null default 0,
   has_ordinals_medal boolean not null default false,
   ordinals_medal_awarded_at timestamptz,
@@ -20,6 +21,7 @@ alter table public.profiles add column if not exists real_name text;
 alter table public.profiles add column if not exists last_name text;
 alter table public.profiles add column if not exists nickname text;
 alter table public.profiles add column if not exists selected_course text;
+alter table public.profiles add column if not exists is_volunteer boolean not null default false;
 alter table public.profiles add column if not exists ordinals_perfect_streak integer not null default 0;
 alter table public.profiles add column if not exists has_ordinals_medal boolean not null default false;
 alter table public.profiles add column if not exists ordinals_medal_awarded_at timestamptz;
@@ -111,6 +113,9 @@ create table if not exists public.words (
   eng text not null,
   spa text not null,
   por text not null,
+  swa text not null default '',
+  chk text not null default '',
+  zhs text not null default '',
   spa_transliteration text,
   por_transliteration text,
   ipa text,
@@ -121,6 +126,10 @@ create table if not exists public.words (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.words add column if not exists swa text not null default '';
+alter table public.words add column if not exists chk text not null default '';
+alter table public.words add column if not exists zhs text not null default '';
 
 create index if not exists words_course_lesson_idx on public.words (course, lesson);
 create index if not exists words_course_lesson_sort_order_idx on public.words (course, lesson, sort_order);
@@ -134,6 +143,9 @@ create table if not exists public.phrases (
   eng text not null,
   spa text not null,
   por text not null,
+  swa text not null default '',
+  chk text not null default '',
+  zhs text not null default '',
   eng_audio text,
   pattern_slot smallint,
   kind text,
@@ -162,14 +174,9 @@ alter table public.phrases drop constraint if exists phrases_swap_groups_is_arra
 alter table public.phrases add constraint phrases_swap_groups_is_array_ck
 check (jsonb_typeof(swap_groups) = 'array');
 
-create table if not exists public.sentence_scrambles (
-  id uuid primary key default gen_random_uuid(),
-  lesson_id uuid not null references public.lessons(id) on delete cascade,
-  english_sentence text not null,
-  spanish_hint text,
-  portuguese_hint text,
-  created_at timestamptz not null default now()
-);
+alter table public.phrases add column if not exists swa text not null default '';
+alter table public.phrases add column if not exists chk text not null default '';
+alter table public.phrases add column if not exists zhs text not null default '';
 
 create table if not exists public.lesson_patterns (
   id uuid primary key default gen_random_uuid(),
@@ -293,9 +300,11 @@ security definer
 set search_path = public
 as $$
 begin
-  if new.is_admin is distinct from old.is_admin
-     and not public.is_admin(auth.uid()) then
-    raise exception 'Only admins can change admin access';
+  if (
+    new.is_admin is distinct from old.is_admin
+    or new.is_volunteer is distinct from old.is_volunteer
+  ) and not public.is_admin(auth.uid()) then
+    raise exception 'Only admins can change admin-managed profile access';
   end if;
   return new;
 end;
@@ -364,12 +373,21 @@ as $$
   select coalesce((select is_admin from public.profiles where id = uid), false);
 $$;
 
+create or replace function public.is_volunteer(uid uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce((select is_volunteer from public.profiles where id = uid), false);
+$$;
+
 alter table public.profiles enable row level security;
 alter table public.lessons enable row level security;
 alter table public.vocabulary enable row level security;
 alter table public.words enable row level security;
 alter table public.phrases enable row level security;
-alter table public.sentence_scrambles enable row level security;
 alter table public.lesson_patterns enable row level security;
 alter table public.user_progress enable row level security;
 alter table public.game_scores enable row level security;
@@ -398,11 +416,6 @@ create policy "phrases readable by all"
 on public.phrases for select
 using (true);
 
-drop policy if exists "scrambles readable by all" on public.sentence_scrambles;
-create policy "scrambles readable by all"
-on public.sentence_scrambles for select
-using (true);
-
 drop policy if exists "lesson patterns readable by all" on public.lesson_patterns;
 create policy "lesson patterns readable by all"
 on public.lesson_patterns for select
@@ -424,6 +437,12 @@ create policy "profiles update own"
 on public.profiles for update
 using (auth.uid() = id)
 with check (auth.uid() = id);
+
+drop policy if exists "profiles admin update" on public.profiles;
+create policy "profiles admin update"
+on public.profiles for update
+using (public.is_admin(auth.uid()))
+with check (public.is_admin(auth.uid()));
 
 -- Progress ownership
  drop policy if exists "progress own read" on public.user_progress;
@@ -538,12 +557,6 @@ with check (public.is_admin(auth.uid()));
 drop policy if exists "phrases admin write" on public.phrases;
 create policy "phrases admin write"
 on public.phrases for all
-using (public.is_admin(auth.uid()))
-with check (public.is_admin(auth.uid()));
-
-drop policy if exists "scrambles admin write" on public.sentence_scrambles;
-create policy "scrambles admin write"
-on public.sentence_scrambles for all
 using (public.is_admin(auth.uid()))
 with check (public.is_admin(auth.uid()));
 
@@ -761,6 +774,35 @@ create table if not exists public.quiz_answers (
 
 create index if not exists quiz_answers_session_question_idx on public.quiz_answers (session_id, question_id);
 
+create table if not exists public.word_quiz_sessions (
+  id uuid primary key default gen_random_uuid(),
+  student_user_id uuid not null references auth.users(id) on delete cascade,
+  student_name text not null,
+  volunteer_user_id uuid references auth.users(id) on delete set null,
+  volunteer_name text,
+  lesson_id uuid not null references public.lessons(id) on delete cascade,
+  selected_language text not null check (selected_language in ('es', 'pt', 'sw', 'chk', 'zh')),
+  word_ids uuid[] not null default '{}'::uuid[],
+  responses boolean[] not null default '{}'::boolean[],
+  current_word_index integer not null default 0 check (current_word_index >= 0),
+  mastered_count integer not null default 0 check (mastered_count >= 0),
+  score integer check (score between 0 and 100),
+  status text not null default 'waiting_for_volunteer'
+    check (status in ('waiting_for_volunteer', 'ready', 'active', 'finished', 'cancelled')),
+  approved_at timestamptz,
+  started_at timestamptz,
+  finished_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists word_quiz_sessions_student_idx
+on public.word_quiz_sessions (student_user_id, created_at desc);
+create index if not exists word_quiz_sessions_status_idx
+on public.word_quiz_sessions (status, created_at desc);
+create unique index if not exists word_quiz_sessions_one_open_idx
+on public.word_quiz_sessions (student_user_id)
+where status in ('waiting_for_volunteer', 'ready', 'active');
+
 create or replace function public.make_quiz_join_code()
 returns text
 language plpgsql
@@ -777,6 +819,247 @@ begin
     i := i + 1;
   end loop;
   return code;
+end;
+$$;
+
+create or replace function public.word_quiz_start_session(
+  p_lesson_id uuid,
+  p_selected_language text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_lesson public.lessons%rowtype;
+  v_profile public.profiles%rowtype;
+  v_word_ids uuid[];
+  v_session_id uuid;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required';
+  end if;
+
+  if p_selected_language not in ('es', 'pt', 'sw', 'chk', 'zh') then
+    raise exception 'Choose a non-English language';
+  end if;
+
+  select *
+  into v_lesson
+  from public.lessons
+  where id = p_lesson_id;
+
+  if v_lesson.id is null then
+    raise exception 'Lesson not found';
+  end if;
+
+  select *
+  into v_profile
+  from public.profiles
+  where id = v_user_id;
+
+  select array_agg(w.id order by coalesce(w.sort_order, 2147483647), w.created_at, w.eng)
+  into v_word_ids
+  from public.words w
+  where upper(trim(w.course)) = upper(trim(v_lesson.course))
+    and w.lesson = coalesce(v_lesson.sequence_number, v_lesson.lesson_number);
+
+  if coalesce(array_length(v_word_ids, 1), 0) = 0 then
+    raise exception 'No words found for this lesson';
+  end if;
+
+  update public.word_quiz_sessions
+  set status = 'cancelled',
+      finished_at = coalesce(finished_at, now())
+  where student_user_id = v_user_id
+    and status in ('waiting_for_volunteer', 'ready', 'active');
+
+  insert into public.word_quiz_sessions (
+    student_user_id,
+    student_name,
+    lesson_id,
+    selected_language,
+    word_ids
+  )
+  values (
+    v_user_id,
+    coalesce(
+      nullif(trim(v_profile.nickname), ''),
+      nullif(trim(v_profile.real_name), ''),
+      nullif(trim(v_profile.display_name), ''),
+      'Student'
+    ),
+    p_lesson_id,
+    p_selected_language,
+    v_word_ids
+  )
+  returning id into v_session_id;
+
+  return v_session_id;
+end;
+$$;
+
+create or replace function public.word_quiz_approve_session(
+  p_session_id uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_session public.word_quiz_sessions%rowtype;
+  v_profile public.profiles%rowtype;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required';
+  end if;
+
+  if not public.is_volunteer(v_user_id) then
+    raise exception 'Volunteer access required';
+  end if;
+
+  select *
+  into v_session
+  from public.word_quiz_sessions
+  where id = p_session_id
+  for update;
+
+  if v_session.id is null then
+    raise exception 'Session not found';
+  end if;
+
+  if v_session.status = 'finished' or v_session.status = 'cancelled' then
+    raise exception 'This session is already closed';
+  end if;
+
+  if v_session.volunteer_user_id is not null and v_session.volunteer_user_id <> v_user_id then
+    raise exception 'Another volunteer already approved this session';
+  end if;
+
+  select *
+  into v_profile
+  from public.profiles
+  where id = v_user_id;
+
+  update public.word_quiz_sessions
+  set volunteer_user_id = v_user_id,
+      volunteer_name = coalesce(
+        nullif(trim(v_profile.nickname), ''),
+        nullif(trim(v_profile.real_name), ''),
+        nullif(trim(v_profile.display_name), ''),
+        'Volunteer'
+      ),
+      status = case when status = 'waiting_for_volunteer' then 'ready' else status end,
+      approved_at = coalesce(approved_at, now())
+  where id = p_session_id;
+
+  return true;
+end;
+$$;
+
+create or replace function public.word_quiz_record_response(
+  p_session_id uuid,
+  p_vocab_id uuid,
+  p_mastered boolean
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_session public.word_quiz_sessions%rowtype;
+  v_total_words integer;
+  v_expected_vocab_id uuid;
+  v_next_index integer;
+  v_mastered_count integer;
+  v_score integer;
+  v_responses boolean[];
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required';
+  end if;
+
+  select *
+  into v_session
+  from public.word_quiz_sessions
+  where id = p_session_id
+  for update;
+
+  if v_session.id is null then
+    raise exception 'Session not found';
+  end if;
+
+  if v_session.student_user_id <> v_user_id then
+    raise exception 'Only the student can submit answers';
+  end if;
+
+  if v_session.status not in ('ready', 'active') then
+    raise exception 'This session is not ready for answers';
+  end if;
+
+  v_total_words := coalesce(array_length(v_session.word_ids, 1), 0);
+  if v_total_words = 0 then
+    raise exception 'This session has no words';
+  end if;
+
+  if v_session.current_word_index >= v_total_words then
+    raise exception 'This session is already complete';
+  end if;
+
+  v_expected_vocab_id := v_session.word_ids[v_session.current_word_index + 1];
+  if v_expected_vocab_id is null or v_expected_vocab_id <> p_vocab_id then
+    raise exception 'Word out of order';
+  end if;
+
+  v_responses := coalesce(v_session.responses, '{}'::boolean[]) || p_mastered;
+  v_mastered_count := v_session.mastered_count + case when p_mastered then 1 else 0 end;
+  v_next_index := v_session.current_word_index + 1;
+
+  if v_next_index >= v_total_words then
+    v_score := round((v_mastered_count::numeric / v_total_words::numeric) * 100)::int;
+
+    update public.word_quiz_sessions
+    set responses = v_responses,
+        current_word_index = v_next_index,
+        mastered_count = v_mastered_count,
+        score = v_score,
+        status = 'finished',
+        started_at = coalesce(started_at, now()),
+        finished_at = now()
+    where id = p_session_id;
+
+    insert into public.game_scores (user_id, game_type, score)
+    values (v_user_id, 'word_quiz', v_score);
+
+    return jsonb_build_object(
+      'finished', true,
+      'score', v_score,
+      'mastered_count', v_mastered_count,
+      'total_words', v_total_words
+    );
+  end if;
+
+  update public.word_quiz_sessions
+  set responses = v_responses,
+      current_word_index = v_next_index,
+      mastered_count = v_mastered_count,
+      status = 'active',
+      started_at = coalesce(started_at, now())
+  where id = p_session_id;
+
+  return jsonb_build_object(
+    'finished', false,
+    'score', null,
+    'mastered_count', v_mastered_count,
+    'total_words', v_total_words,
+    'next_word_index', v_next_index
+  );
 end;
 $$;
 
@@ -1463,6 +1746,7 @@ alter table public.quiz_sessions enable row level security;
 alter table public.quiz_questions enable row level security;
 alter table public.quiz_participants enable row level security;
 alter table public.quiz_answers enable row level security;
+alter table public.word_quiz_sessions enable row level security;
 
 drop policy if exists "quiz sessions read all" on public.quiz_sessions;
 create policy "quiz sessions read all"
@@ -1490,6 +1774,15 @@ create policy "quiz answers read all"
 on public.quiz_answers for select
 using (true);
 
+drop policy if exists "word quiz sessions relevant read" on public.word_quiz_sessions;
+create policy "word quiz sessions relevant read"
+on public.word_quiz_sessions for select
+using (
+  auth.uid() = student_user_id
+  or auth.uid() = volunteer_user_id
+  or (status = 'waiting_for_volunteer' and public.is_volunteer(auth.uid()))
+);
+
 grant execute on function public.quiz_start_session(uuid, integer, integer) to authenticated;
 grant execute on function public.quiz_start_session_multi(uuid[], integer, integer) to authenticated;
 grant execute on function public.quiz_join_session(text, text, text) to anon, authenticated;
@@ -1498,6 +1791,9 @@ grant execute on function public.quiz_advance_session(uuid, text) to authenticat
 grant execute on function public.quiz_set_question_duration(uuid, integer) to authenticated;
 grant execute on function public.quiz_close_current_question(uuid) to authenticated;
 grant execute on function public.quiz_remove_participant(uuid, uuid) to authenticated;
+grant execute on function public.word_quiz_start_session(uuid, text) to authenticated;
+grant execute on function public.word_quiz_approve_session(uuid) to authenticated;
+grant execute on function public.word_quiz_record_response(uuid, uuid, boolean) to authenticated;
 grant execute on function public.record_ordinals_round(boolean) to authenticated;
 
 do $$

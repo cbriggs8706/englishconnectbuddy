@@ -10,11 +10,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ACTIVITY_MASTERY_THRESHOLD, activityLabel, isMasteryScore } from "@/lib/activity-mastery";
 import { t } from "@/lib/i18n";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+
+type GameScoreRow = {
+  game_type: string;
+  score: number;
+};
 
 function GoogleLogo() {
   return (
@@ -55,7 +61,9 @@ export default function ProfilePage() {
   const [realName, setRealName] = useState<string | null>(null);
   const [lastName, setLastName] = useState<string | null>(null);
   const [nickname, setNickname] = useState<string | null>(null);
-  const [selectedCourse, setSelectedCourse] = useState("EC1");
+  const [selectedCourse, setSelectedCourse] = useState("");
+  const [masteredActivities, setMasteredActivities] = useState<string[]>([]);
+  const resolvedSelectedCourse = selectedCourse.trim() || profile?.selected_course?.trim() || courseOptions[0] || "EC1";
 
   function applyTemplate(template: string, values: Record<string, string | number>) {
     return Object.entries(values).reduce(
@@ -65,14 +73,41 @@ export default function ProfilePage() {
   }
 
   useEffect(() => {
-    if (profile?.selected_course?.trim()) {
-      setSelectedCourse(profile.selected_course);
-      return;
+    const userId = user?.id;
+    if (!userId || !supabaseConfigured()) return;
+
+    let cancelled = false;
+    async function loadMasteredActivities() {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("game_scores")
+        .select("game_type, score")
+        .eq("user_id", userId);
+
+      if (cancelled || error) return;
+
+      const bestByGameType = new Map<string, number>();
+      for (const row of ((data as GameScoreRow[] | null) ?? [])) {
+        const current = bestByGameType.get(row.game_type) ?? Number.NEGATIVE_INFINITY;
+        if (row.score > current) {
+          bestByGameType.set(row.game_type, row.score);
+        }
+      }
+
+      setMasteredActivities(
+        Array.from(bestByGameType.entries())
+          .filter(([, score]) => isMasteryScore(score))
+          .map(([gameType]) => gameType)
+          .sort((a, b) => activityLabel(a).localeCompare(activityLabel(b)))
+      );
     }
-    if (!profile?.selected_course && courseOptions.length > 0) {
-      setSelectedCourse(courseOptions[0]);
-    }
-  }, [courseOptions, profile?.selected_course]);
+
+    void loadMasteredActivities();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
   async function saveNames() {
     if (!supabaseConfigured() || !user) return;
@@ -84,10 +119,10 @@ export default function ProfilePage() {
         last_name: (lastName ?? profile?.last_name ?? "").trim(),
         nickname: (nickname ?? profile?.nickname ?? "").trim(),
         display_name: (nickname ?? profile?.nickname ?? "").trim(),
-        selected_course: selectedCourse.trim() || "EC1",
+        selected_course: resolvedSelectedCourse,
       })
       .eq("id", user.id);
-    setMessage(error ? error.message : "Profile saved.");
+    setMessage(error ? error.message : copy.profileSaved);
     await refreshProfile();
   }
 
@@ -98,7 +133,7 @@ export default function ProfilePage() {
     }
 
     const supabase = createClient();
-    const chosenCourse = selectedCourse.trim() || "EC1";
+    const chosenCourse = resolvedSelectedCourse;
     const { error } = await supabase.auth.signUp({
       email,
       password,
@@ -206,9 +241,35 @@ export default function ProfilePage() {
                 })}
               </Badge>
               {profile?.has_ordinals_medal ? (
-                <p className="text-base font-black">Unlocked</p>
+                <p className="text-base font-black">{copy.profileUnlocked}</p>
               ) : null}
             </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {user ? (
+        <Card className="border-0 bg-linear-to-br from-cyan-500 via-sky-500 to-blue-500 text-white shadow-xl">
+          <CardHeader>
+            <CardTitle className="text-2xl font-black">{copy.profileActivityMasteryTitle}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-base font-semibold text-cyan-50">
+              {applyTemplate(copy.profileActivityMasteryDescriptionTemplate, {
+                threshold: ACTIVITY_MASTERY_THRESHOLD,
+              })}
+            </p>
+            {masteredActivities.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {masteredActivities.map((gameType) => (
+                  <Badge key={gameType} className="rounded-full bg-white px-3 py-1 text-sm font-black text-sky-700">
+                    {activityLabel(gameType)}
+                  </Badge>
+                ))}
+              </div>
+            ) : (
+              <p className="text-base font-semibold text-cyan-50">{copy.profileNoMasteredActivities}</p>
+            )}
           </CardContent>
         </Card>
       ) : null}
@@ -266,10 +327,10 @@ export default function ProfilePage() {
                   </Button>
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-slate-700">Course</Label>
-                  <Select value={selectedCourse} onValueChange={setSelectedCourse}>
+                  <Label className="text-slate-700">{copy.profileCourse}</Label>
+                  <Select value={resolvedSelectedCourse} onValueChange={setSelectedCourse}>
                     <SelectTrigger className="bg-white">
-                      <SelectValue placeholder="Choose a course" />
+                      <SelectValue placeholder={copy.profileChooseCourse} />
                     </SelectTrigger>
                     <SelectContent>
                       {courseOptions.length > 0 ? (
@@ -292,31 +353,31 @@ export default function ProfilePage() {
         <Card>
           <CardContent className="space-y-3 p-4">
             <div className="space-y-1">
-              <Label>First name</Label>
+              <Label>{copy.profileFirstName}</Label>
               <Input
                 onChange={(event) => setRealName(event.target.value)}
                 value={realName ?? profile?.real_name ?? ""}
               />
             </div>
             <div className="space-y-1">
-              <Label>Last name</Label>
+              <Label>{copy.profileLastName}</Label>
               <Input
                 onChange={(event) => setLastName(event.target.value)}
                 value={lastName ?? profile?.last_name ?? ""}
               />
             </div>
             <div className="space-y-1">
-              <Label>Nickname</Label>
+              <Label>{copy.profileNickname}</Label>
               <Input
                 onChange={(event) => setNickname(event.target.value)}
                 value={nickname ?? profile?.nickname ?? ""}
               />
             </div>
             <div className="space-y-1">
-              <Label>Course</Label>
-              <Select value={selectedCourse} onValueChange={setSelectedCourse}>
+              <Label>{copy.profileCourse}</Label>
+              <Select value={resolvedSelectedCourse} onValueChange={setSelectedCourse}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Choose a course" />
+                  <SelectValue placeholder={copy.profileChooseCourse} />
                 </SelectTrigger>
                 <SelectContent>
                   {courseOptions.length > 0 ? (
@@ -326,13 +387,13 @@ export default function ProfilePage() {
                       </SelectItem>
                     ))
                   ) : (
-                    <SelectItem value={selectedCourse || "EC1"}>{selectedCourse || "EC1"}</SelectItem>
+                    <SelectItem value={resolvedSelectedCourse}>{resolvedSelectedCourse}</SelectItem>
                   )}
                 </SelectContent>
               </Select>
             </div>
             <Button variant="secondary" onClick={() => void saveNames()}>
-              Save profile
+              {copy.profileSaveButton}
             </Button>
             {profile?.is_admin ? (
               <div>

@@ -4,8 +4,9 @@ export const languageNames: Record<Language, string> = {
   en: "English",
   es: "Español",
   pt: "Português",
-  sw: "Swahili",
-  chk: "Chuukese",
+  sw: "Kiswahili",
+  chk: "Fosun Chuuk",
+  zh: "简体中文",
 };
 
 type Dictionary = {
@@ -26,6 +27,13 @@ type Dictionary = {
   volunteer: string;
   more: string;
   allActivities: string;
+  activityOne: string;
+  activityTwo: string;
+  activityThree: string;
+  comingSoon: string;
+  confidencePoll: string;
+  priorityPoll: string;
+  wordQuiz: string;
   progress: string;
   leaderboard: string;
   leaderboardTitle: string;
@@ -119,6 +127,12 @@ type Dictionary = {
   lessonAdded: string;
   vocabAdded: string;
   sentenceAdded: string;
+  aiFillTranslations: string;
+  aiFillingTranslations: string;
+  aiTranslationsReady: string;
+  aiTranslationsRequireEnglish: string;
+  aiTranslationsFailed: string;
+  aiTranslationsConfigMissing: string;
   patternsSaved: string;
   currentLessons: string;
   level: string;
@@ -256,6 +270,17 @@ type Dictionary = {
   ordinalsMedalTitle: string;
   ordinalsMedalDescription: string;
   ordinalsMedalProgressTemplate: string;
+  profileSaveButton: string;
+  profileSaved: string;
+  profileFirstName: string;
+  profileLastName: string;
+  profileNickname: string;
+  profileCourse: string;
+  profileChooseCourse: string;
+  profileUnlocked: string;
+  profileActivityMasteryTitle: string;
+  profileActivityMasteryDescriptionTemplate: string;
+  profileNoMasteredActivities: string;
 };
 
 const baseDictionary: Record<"en" | "es" | "pt", Dictionary> = {
@@ -277,6 +302,13 @@ const baseDictionary: Record<"en" | "es" | "pt", Dictionary> = {
     volunteer: "Volunteer",
     more: "More",
     allActivities: "All Activities",
+    activityOne: "Activity 1",
+    activityTwo: "Activity 2",
+    activityThree: "Activity 3",
+    comingSoon: "Coming soon",
+    confidencePoll: "Confidence Poll",
+    priorityPoll: "Priority Poll",
+    wordQuiz: "Word Quiz",
     progress: "Progress",
     leaderboard: "Leaderboard",
     leaderboardTitle: "Course Badge Rankings",
@@ -370,6 +402,12 @@ const baseDictionary: Record<"en" | "es" | "pt", Dictionary> = {
     lessonAdded: "Lesson added.",
     vocabAdded: "Vocabulary added.",
     sentenceAdded: "Sentence added.",
+    aiFillTranslations: "AI fill translations",
+    aiFillingTranslations: "Filling translations...",
+    aiTranslationsReady: "Spanish and Portuguese translations are ready.",
+    aiTranslationsRequireEnglish: "Enter the English sentence first.",
+    aiTranslationsFailed: "Could not generate translations right now.",
+    aiTranslationsConfigMissing: "Set OPENAI_API_KEY on the server to use AI translations.",
     patternsSaved: "Pattern images saved.",
     currentLessons: "Current lessons",
     level: "Level",
@@ -507,6 +545,17 @@ const baseDictionary: Record<"en" | "es" | "pt", Dictionary> = {
     ordinalsMedalTitle: "Ordinals Medal",
     ordinalsMedalDescription: "Earn this by getting 5 perfect Ordinals rounds in a row.",
     ordinalsMedalProgressTemplate: "{count} of 5 perfect rounds in a row",
+    profileSaveButton: "Save profile",
+    profileSaved: "Profile saved.",
+    profileFirstName: "First name",
+    profileLastName: "Last name",
+    profileNickname: "Nickname",
+    profileCourse: "Course",
+    profileChooseCourse: "Choose a course",
+    profileUnlocked: "Unlocked",
+    profileActivityMasteryTitle: "Activity Mastery",
+    profileActivityMasteryDescriptionTemplate: "Score {threshold}% or higher in an activity to mark it mastered here.",
+    profileNoMasteredActivities: "No mastered activities yet.",
   },
   es: {
     appName: "EnglishConnect Buddy",
@@ -526,6 +575,13 @@ const baseDictionary: Record<"en" | "es" | "pt", Dictionary> = {
     volunteer: "Voluntariado",
     more: "Más",
     allActivities: "Todas las actividades",
+    activityOne: "Actividad 1",
+    activityTwo: "Actividad 2",
+    activityThree: "Actividad 3",
+    comingSoon: "Próximamente",
+    confidencePoll: "Encuesta de confianza",
+    priorityPoll: "Encuesta de prioridades",
+    wordQuiz: "Quiz de palabras",
     progress: "Progreso",
     leaderboard: "Clasificación",
     leaderboardTitle: "Ranking de insignias por curso",
@@ -619,6 +675,12 @@ const baseDictionary: Record<"en" | "es" | "pt", Dictionary> = {
     lessonAdded: "Lección agregada.",
     vocabAdded: "Vocabulario agregado.",
     sentenceAdded: "Oración agregada.",
+    aiFillTranslations: "Completar traducciones con IA",
+    aiFillingTranslations: "Completando traducciones...",
+    aiTranslationsReady: "Las traducciones al español y portugués están listas.",
+    aiTranslationsRequireEnglish: "Primero escribe la oración en inglés.",
+    aiTranslationsFailed: "No se pudieron generar las traducciones ahora mismo.",
+    aiTranslationsConfigMissing: "Configura OPENAI_API_KEY en el servidor para usar traducciones con IA.",
     patternsSaved: "Imágenes de patrones guardadas.",
     currentLessons: "Lecciones actuales",
     level: "Nivel",
@@ -756,6 +818,17 @@ const baseDictionary: Record<"en" | "es" | "pt", Dictionary> = {
     ordinalsMedalTitle: "Medalla de ordinales",
     ordinalsMedalDescription: "Gánala al conseguir 5 rondas perfectas de Ordinales seguidas.",
     ordinalsMedalProgressTemplate: "{count} de 5 rondas perfectas seguidas",
+    profileSaveButton: "Guardar perfil",
+    profileSaved: "Perfil guardado.",
+    profileFirstName: "Nombre",
+    profileLastName: "Apellido",
+    profileNickname: "Apodo",
+    profileCourse: "Curso",
+    profileChooseCourse: "Elige un curso",
+    profileUnlocked: "Desbloqueado",
+    profileActivityMasteryTitle: "Dominio de actividades",
+    profileActivityMasteryDescriptionTemplate: "Obtén {threshold}% o más en una actividad para marcarla como dominada aquí.",
+    profileNoMasteredActivities: "Todavía no hay actividades dominadas.",
   },
   pt: {
     appName: "EnglishConnect Buddy",
@@ -775,6 +848,13 @@ const baseDictionary: Record<"en" | "es" | "pt", Dictionary> = {
     volunteer: "Voluntariado",
     more: "Mais",
     allActivities: "Todas as atividades",
+    activityOne: "Atividade 1",
+    activityTwo: "Atividade 2",
+    activityThree: "Atividade 3",
+    comingSoon: "Em breve",
+    confidencePoll: "Pesquisa de confiança",
+    priorityPoll: "Enquete de prioridades",
+    wordQuiz: "Quiz de palavras",
     progress: "Progresso",
     leaderboard: "Classificação",
     leaderboardTitle: "Ranking de insígnias por curso",
@@ -868,6 +948,12 @@ const baseDictionary: Record<"en" | "es" | "pt", Dictionary> = {
     lessonAdded: "Lição adicionada.",
     vocabAdded: "Vocabulário adicionado.",
     sentenceAdded: "Frase adicionada.",
+    aiFillTranslations: "Preencher traduções com IA",
+    aiFillingTranslations: "Preenchendo traduções...",
+    aiTranslationsReady: "As traduções em espanhol e português estão prontas.",
+    aiTranslationsRequireEnglish: "Digite primeiro a frase em inglês.",
+    aiTranslationsFailed: "Não foi possível gerar as traduções agora.",
+    aiTranslationsConfigMissing: "Defina OPENAI_API_KEY no servidor para usar traduções com IA.",
     patternsSaved: "Imagens de padrões salvas.",
     currentLessons: "Lições atuais",
     level: "Nível",
@@ -1005,6 +1091,17 @@ const baseDictionary: Record<"en" | "es" | "pt", Dictionary> = {
     ordinalsMedalTitle: "Medalha de ordinais",
     ordinalsMedalDescription: "Ganhe esta medalha ao fazer 5 rodadas perfeitas de Ordinais seguidas.",
     ordinalsMedalProgressTemplate: "{count} de 5 rodadas perfeitas seguidas",
+    profileSaveButton: "Salvar perfil",
+    profileSaved: "Perfil salvo.",
+    profileFirstName: "Nome",
+    profileLastName: "Sobrenome",
+    profileNickname: "Apelido",
+    profileCourse: "Curso",
+    profileChooseCourse: "Escolha um curso",
+    profileUnlocked: "Desbloqueado",
+    profileActivityMasteryTitle: "Domínio de atividades",
+    profileActivityMasteryDescriptionTemplate: "Faça {threshold}% ou mais em uma atividade para marcá-la como dominada aqui.",
+    profileNoMasteredActivities: "Ainda não há atividades dominadas.",
   },
 };
 
@@ -1026,6 +1123,13 @@ const swDictionary: Dictionary = {
   volunteer: "Kujitolea",
   more: "Zaidi",
   allActivities: "Shughuli zote",
+  activityOne: "Shughuli 1",
+  activityTwo: "Shughuli 2",
+  activityThree: "Shughuli 3",
+  comingSoon: "Inakuja hivi karibuni",
+  confidencePoll: "Kura ya kujiamini",
+  priorityPoll: "Kura ya vipaumbele",
+  wordQuiz: "Jaribio la maneno",
   progress: "Maendeleo",
   leaderboard: "Ubao wa alama",
   leaderboardBadgeDescription: "Tazama wanafunzi wote wanaoshiriki na beji yao ya kitengo ya kozi ya sasa.",
@@ -1110,6 +1214,13 @@ const chkDictionary: Dictionary = {
   volunteer: "Volunteer",
   more: "More",
   allActivities: "Mettoch meinisin",
+  activityOne: "Activity 1",
+  activityTwo: "Activity 2",
+  activityThree: "Activity 3",
+  comingSoon: "Epwene war fansoun ikenai",
+  confidencePoll: "Confidence Poll",
+  priorityPoll: "Priority Poll",
+  wordQuiz: "Word Quiz",
   progress: "Progress",
   leaderboard: "Leaderboard",
   leaderboardBadgeDescription: "Nengeni chon suuk meinisin me badge ren non course ra fen fori.",
@@ -1167,6 +1278,54 @@ export const dictionary: Record<Language, Dictionary> = {
   ...baseDictionary,
   sw: swDictionary,
   chk: chkDictionary,
+  zh: {
+    ...baseDictionary.en,
+    appName: "EnglishConnect Buddy",
+    tagline: "通过简短的游戏和课程学习英语",
+    flashcards: "抽认卡",
+    alphabet: "字母",
+    numbers: "数字",
+    ordinals: "序数词",
+    hearing: "听写",
+    speak: "口说",
+    matching: "配对",
+    unscramble: "排序句子",
+    patterns: "句型",
+    activityOne: "活动 1",
+    activityTwo: "活动 2",
+    activityThree: "活动 3",
+    comingSoon: "即将推出",
+    confidencePoll: "信心调查",
+    priorityPoll: "优先事项调查",
+    wordQuiz: "单词测验",
+    more: "更多",
+    allActivities: "所有活动",
+    dictionary: "词典",
+    progress: "进度",
+    leaderboard: "排行榜",
+    volunteer: "志愿者",
+    profile: "个人资料",
+    home: "主页",
+    selectLanguage: "语言",
+    optionalLogin: "登录是可选的，仅用于保存你的学习进度。",
+    signIn: "登录",
+    signUp: "创建账户",
+    lesson: "课",
+    play: "开始",
+    homeFlashcardsDesc: "通过翻看英文意思来学习关键词汇。",
+    homeAlphabetDesc: "配合音频学习大写和小写字母。",
+    homeNumbersDesc: "配合音频练习 1 到 9000 的数字发音。",
+    homeOrdinalsDesc: "练习 1 到 200 的序数词词尾 st、nd、rd 和 th。",
+    homeHearingDesc: "按你的节奏听单词逐个字母拼写出来。",
+    homeMatchingDesc: "快速把你的语言和英语单词配对。",
+    homeUnscrambleDesc: "排列出正确的英文句子顺序。",
+    homePatternsDesc: "并排复习课程句型。",
+    masteredWords: "已掌握单词",
+    noProgressYet: "还没有进度",
+    currentStreak: "当前连续天数",
+    longestStreak: "最长连续天数",
+    streakDays: "天",
+  },
 };
 
 export function t(language: Language) {

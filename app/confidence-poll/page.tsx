@@ -26,6 +26,10 @@ const shellCopy: Record<Language, { title: string; subtitle: string }> = {
     title: "Confidence Poll",
     subtitle: "Rate your confidence for each lesson",
   },
+  zh: {
+    title: "Confidence Poll",
+    subtitle: "Rate your confidence for each lesson",
+  },
 };
 
 export default function ConfidencePollPage() {

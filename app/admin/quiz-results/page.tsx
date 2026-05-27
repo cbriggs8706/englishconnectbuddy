@@ -27,6 +27,12 @@ const copy: Record<Language, { title: string; load: string; sessionId: string; a
     sessionId: "Session ID",
     accuracy: "Accuracy",
   },
+  zh: {
+    title: "Quiz Results",
+    load: "Load",
+    sessionId: "Session ID",
+    accuracy: "Accuracy",
+  },
 };
 
 function QuizResultsContent() {

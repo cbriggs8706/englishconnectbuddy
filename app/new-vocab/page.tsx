@@ -124,6 +124,22 @@ const pageCopy: Record<
     noImage: "Esapw wor pichcha fan ei word.",
     progress: "Word",
   },
+  zh: {
+    subtitle: "Projector-friendly vocabulary slides",
+    heroTitle: "New Vocab",
+    heroBody: "Choose one lesson, then show each vocabulary image with the English word on top and selected languages across the bottom.",
+    lessonLabel: "Lesson",
+    languageLabel: "Native languages to show",
+    languageHint: "Choose any app languages. If a translation is missing, this view will fall back to English.",
+    start: "Start slideshow",
+    exit: "Back to setup",
+    previous: "Previous",
+    next: "Next",
+    audio: "Play audio",
+    noWords: "No vocabulary words with images were found for this lesson.",
+    noImage: "No image available for this word.",
+    progress: "Word",
+  },
 };
 
 const translationOptions: TranslationOption[] = [
@@ -145,6 +161,10 @@ const translationOptions: TranslationOption[] = [
   },
   {
     id: "chk",
+    getText: (item) => item.english_text,
+  },
+  {
+    id: "zh",
     getText: (item) => item.english_text,
   },
 ];

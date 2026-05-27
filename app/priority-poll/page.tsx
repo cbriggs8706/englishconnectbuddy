@@ -26,6 +26,10 @@ const shellCopy: Record<Language, { title: string; subtitle: string }> = {
     title: "Learning Priorities Poll",
     subtitle: "Drag and drop to rank your goals",
   },
+  zh: {
+    title: "Learning Priorities Poll",
+    subtitle: "Drag and drop to rank your goals",
+  },
 };
 
 export default function PriorityPollPage() {

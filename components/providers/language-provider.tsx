@@ -3,7 +3,7 @@
 import { useAuth } from "@/components/providers/auth-provider";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 import { Language } from "@/lib/types";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 type LanguageContextValue = {
   language: Language;
@@ -12,22 +12,53 @@ type LanguageContextValue = {
 
 const LanguageContext = createContext<LanguageContextValue | undefined>(undefined);
 const LOCAL_STORAGE_KEY = "ecb-language";
+const defaultLanguage: Language = "es";
+const localLanguageListeners = new Set<() => void>();
 
 function isLanguage(value: string | null): value is Language {
-  return value === "en" || value === "es" || value === "pt" || value === "sw" || value === "chk";
+  return value === "en" || value === "es" || value === "pt" || value === "sw" || value === "chk" || value === "zh";
+}
+
+function readStoredLanguage() {
+  if (typeof window === "undefined") return defaultLanguage;
+  const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
+  return isLanguage(stored) ? stored : defaultLanguage;
+}
+
+function subscribeToStoredLanguage(listener: () => void) {
+  localLanguageListeners.add(listener);
+
+  if (typeof window === "undefined") {
+    return () => {
+      localLanguageListeners.delete(listener);
+    };
+  }
+
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === LOCAL_STORAGE_KEY) {
+      listener();
+    }
+  };
+
+  window.addEventListener("storage", onStorage);
+  return () => {
+    localLanguageListeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function writeStoredLanguage(language: Language) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(LOCAL_STORAGE_KEY, language);
+  for (const listener of localLanguageListeners) {
+    listener();
+  }
 }
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const { user, profile } = useAuth();
-  const didHydrateFromProfile = useRef(false);
-  const [localLanguage, setLocalLanguage] = useState<Language>(() => {
-    if (typeof window === "undefined") return "es";
-    const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (isLanguage(stored)) {
-      return stored;
-    }
-    return "es";
-  });
+  const storedLanguage = useSyncExternalStore(subscribeToStoredLanguage, readStoredLanguage, () => defaultLanguage);
+  const [optimisticLanguage, setOptimisticLanguage] = useState<Language | null>(null);
 
   const persistLanguage = useCallback(
     async (nextLanguage: Language) => {
@@ -46,27 +77,22 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!profile || !user) return;
-
-    if (!didHydrateFromProfile.current && isLanguage(profile.native_language)) {
-      didHydrateFromProfile.current = true;
-      setLocalLanguage(profile.native_language);
-      localStorage.setItem(LOCAL_STORAGE_KEY, profile.native_language);
-      return;
+    const nativeLanguage = profile.native_language;
+    if (!isLanguage(nativeLanguage)) {
+      void persistLanguage(optimisticLanguage ?? storedLanguage);
     }
+  }, [optimisticLanguage, persistLanguage, profile, storedLanguage, user]);
 
-    if (!isLanguage(profile.native_language)) {
-      void persistLanguage(localLanguage);
-    }
-  }, [localLanguage, persistLanguage, profile, user]);
-
-  const language = localLanguage;
+  const profileNativeLanguage = profile?.native_language ?? null;
+  const profileLanguage = isLanguage(profileNativeLanguage) ? profileNativeLanguage : null;
+  const language = optimisticLanguage ?? profileLanguage ?? storedLanguage;
 
   const value = useMemo(
     () => ({
       language,
       setLanguage: (nextLanguage: Language) => {
-        setLocalLanguage(nextLanguage);
-        localStorage.setItem(LOCAL_STORAGE_KEY, nextLanguage);
+        setOptimisticLanguage(nextLanguage);
+        writeStoredLanguage(nextLanguage);
         void persistLanguage(nextLanguage);
       },
     }),
