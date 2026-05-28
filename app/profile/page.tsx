@@ -182,10 +182,12 @@ export default function ProfilePage() {
     const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
     const normalizedSiteUrl = configuredSiteUrl?.replace(/\/+$/, "");
     const redirectBase = normalizedSiteUrl || window.location.origin;
+    const callbackUrl = new URL("/auth/callback", redirectBase);
+    callbackUrl.searchParams.set("next", "/profile");
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${redirectBase}/profile`,
+        redirectTo: callbackUrl.toString(),
       },
     });
 
