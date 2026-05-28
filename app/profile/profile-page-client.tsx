@@ -191,27 +191,18 @@ export function ProfilePageClient({ authError }: { authError?: string }) {
     const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
     const redirectBase =
       configuredSiteUrl && !isLocalOrigin(window.location.origin) ? configuredSiteUrl : window.location.origin;
-    const callbackUrl = new URL("/auth/callback", redirectBase);
+    const callbackUrl = new URL("/profile", redirectBase);
     setMessage(null);
-    const { data, error } = await supabase.auth.signInWithOAuth({
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: callbackUrl.toString(),
-        skipBrowserRedirect: true,
       },
     });
 
     if (error) {
       setMessage(error.message);
-      return;
     }
-
-    if (!data?.url) {
-      setMessage("Google sign-in could not start. Please try again.");
-      return;
-    }
-
-    window.location.assign(data.url);
   }
 
   return (

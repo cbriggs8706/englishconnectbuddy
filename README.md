@@ -60,6 +60,7 @@ cp .env.example .env.local
   - `http://localhost:3000/profile`
   - `https://your-production-domain.com/profile`
 - Set site URL to your production origin (not localhost)
+- If you previously added `/auth/callback` for Google, update it to `/profile` so it matches the app's OAuth return URL
 
 5. Create your account via the app (`/profile`), then promote your profile to admin in SQL editor:
 
