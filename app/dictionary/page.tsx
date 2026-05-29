@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { lessonLabel } from "@/lib/content";
 import { t } from "@/lib/i18n";
 import { resolveVocabMediaUrl } from "@/lib/media";
-import { createClient, supabaseConfigured } from "@/lib/supabase/client";
+import { supabaseConfigured } from "@/lib/supabase/client";
 import { loadGuestProgress, progressKey } from "@/lib/spaced-repetition";
 import { FlashcardProgress, VocabularyItem } from "@/lib/types";
 import { ArrowUp, Headphones, Star } from "lucide-react";
@@ -73,16 +73,23 @@ export default function DictionaryPage() {
 
   useEffect(() => {
     if (!user || !supabaseConfigured()) return;
-    const userId = user.id;
 
     async function loadDbProgress() {
-      const supabase = createClient();
-      const { data, error } = await supabase
-        .from("user_flashcard_progress")
-        .select("*")
-        .eq("user_id", userId);
+      const response = await fetch("/api/flashcard-progress", {
+        method: "GET",
+        cache: "no-store",
+      });
 
-      if (!error && data) {
+      if (!response.ok) {
+        setDbProgressMap({});
+        return;
+      }
+
+      const result = (await response.json()) as {
+        progress?: FlashcardProgress[];
+      };
+      const data = result.progress ?? [];
+      if (data.length >= 0) {
         const map: Record<string, FlashcardProgress> = {};
         for (const row of data) {
           map[row.vocab_id] = row as FlashcardProgress;

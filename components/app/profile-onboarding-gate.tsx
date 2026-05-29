@@ -8,7 +8,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
 const baseCopy: Record<
@@ -16,8 +15,6 @@ const baseCopy: Record<
   {
     title: string;
     subtitle: string;
-    firstName: string;
-    lastName: string;
     nickname: string;
     course: string;
     save: string;
@@ -26,9 +23,7 @@ const baseCopy: Record<
 > = {
   en: {
     title: "Complete your profile",
-    subtitle: "Please add your first name, last name, nickname, and course before continuing.",
-    firstName: "First name",
-    lastName: "Last name",
+    subtitle: "Please choose a nickname and course before continuing.",
     nickname: "Nickname",
     course: "Course",
     save: "Save",
@@ -36,9 +31,7 @@ const baseCopy: Record<
   },
   es: {
     title: "Completa tu perfil",
-    subtitle: "Agrega tu nombre, apellido, apodo y curso antes de continuar.",
-    firstName: "Nombre",
-    lastName: "Apellido",
+    subtitle: "Elige un apodo y un curso antes de continuar.",
     nickname: "Apodo",
     course: "Curso",
     save: "Guardar",
@@ -46,9 +39,7 @@ const baseCopy: Record<
   },
   pt: {
     title: "Complete seu perfil",
-    subtitle: "Adicione seu nome, sobrenome, apelido e curso antes de continuar.",
-    firstName: "Nome",
-    lastName: "Sobrenome",
+    subtitle: "Escolha um apelido e um curso antes de continuar.",
     nickname: "Apelido",
     course: "Curso",
     save: "Salvar",
@@ -60,9 +51,7 @@ const copy: Record<"en" | "es" | "pt" | "sw" | "chk" | "zh", (typeof baseCopy)["
   ...baseCopy,
   sw: {
     title: "Kamilisha wasifu wako",
-    subtitle: "Tafadhali ongeza jina la kwanza, jina la mwisho, jina la utani, na kozi kabla ya kuendelea.",
-    firstName: "Jina la kwanza",
-    lastName: "Jina la mwisho",
+    subtitle: "Tafadhali chagua jina la utani na kozi kabla ya kuendelea.",
     nickname: "Jina la utani",
     course: "Kozi",
     save: "Hifadhi",
@@ -78,7 +67,7 @@ const copy: Record<"en" | "es" | "pt" | "sw" | "chk" | "zh", (typeof baseCopy)["
 
 export function ProfileOnboardingGate() {
   const { user, loading, profile, refreshProfile } = useAuth();
-  const { lessons } = useCurriculum();
+  const { lessons, loading: curriculumLoading } = useCurriculum();
   const { language } = useLanguage();
   const text = useMemo(() => copy[language], [language]);
   const courseOptions = useMemo(
@@ -86,12 +75,11 @@ export function ProfileOnboardingGate() {
     [lessons]
   );
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
   const [nickname, setNickname] = useState("");
   const [selectedCourse, setSelectedCourse] = useState("EC1");
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const resolvedCourse = selectedCourse.trim() || courseOptions[0] || "EC1";
 
   useEffect(() => {
     if (profile?.selected_course?.trim()) {
@@ -104,24 +92,16 @@ export function ProfileOnboardingGate() {
   }, [courseOptions, profile?.selected_course]);
 
   useEffect(() => {
-    if (profile?.real_name?.trim()) {
-      setFirstName(profile.real_name);
-    }
-    if (profile?.last_name?.trim()) {
-      setLastName(profile.last_name);
-    }
     if (profile?.nickname?.trim()) {
       setNickname(profile.nickname);
     }
-  }, [profile?.last_name, profile?.nickname, profile?.real_name]);
+  }, [profile?.nickname]);
 
   const needsProfile =
     !!user &&
     !loading &&
-    (!profile?.real_name?.trim() ||
-      !profile?.last_name?.trim() ||
-      !profile?.nickname?.trim() ||
-      !profile?.selected_course?.trim());
+    !curriculumLoading &&
+    (!profile?.nickname?.trim() || !profile?.selected_course?.trim());
 
   if (!needsProfile) {
     return null;
@@ -129,25 +109,27 @@ export function ProfileOnboardingGate() {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!user || !supabaseConfigured()) return;
+    if (!user) return;
 
     setSaving(true);
     setMessage(null);
 
-    const supabase = createClient();
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        real_name: firstName.trim() || profile?.real_name?.trim() || "",
-        last_name: lastName.trim() || profile?.last_name?.trim() || "",
+    const response = await fetch("/api/profile", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        real_name: profile?.real_name?.trim() || user.name?.trim() || "",
+        last_name: profile?.last_name?.trim() || "",
         nickname: nickname.trim() || profile?.nickname?.trim() || "",
-        display_name: nickname.trim() || profile?.nickname?.trim() || "",
-        selected_course: selectedCourse.trim() || "EC1",
-      })
-      .eq("id", user.id);
+        selected_course: resolvedCourse,
+      }),
+    });
 
-    if (error) {
-      setMessage(error.message || text.error);
+    const result = (await response.json()) as { error?: string };
+    if (!response.ok) {
+      setMessage(result.error || text.error);
       setSaving(false);
       return;
     }
@@ -166,24 +148,6 @@ export function ProfileOnboardingGate() {
         <CardContent>
           <form className="space-y-3" onSubmit={onSubmit}>
             <div className="space-y-1">
-              <Label htmlFor="first-name">{text.firstName}</Label>
-              <Input
-                id="first-name"
-                value={firstName}
-                onChange={(event) => setFirstName(event.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="last-name">{text.lastName}</Label>
-              <Input
-                id="last-name"
-                value={lastName}
-                onChange={(event) => setLastName(event.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-1">
               <Label htmlFor="nickname">{text.nickname}</Label>
               <Input
                 id="nickname"
@@ -194,32 +158,33 @@ export function ProfileOnboardingGate() {
             </div>
             <div className="space-y-1">
               <Label>{text.course}</Label>
-              <Select value={selectedCourse} onValueChange={setSelectedCourse}>
-                <SelectTrigger>
-                  <SelectValue placeholder={text.course} />
-                </SelectTrigger>
-                <SelectContent>
-                  {courseOptions.length > 0 ? (
-                    courseOptions.map((course) => (
+              {courseOptions.length <= 1 ? (
+                <div className="rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-base font-semibold">
+                  {resolvedCourse}
+                </div>
+              ) : (
+                <Select value={resolvedCourse} onValueChange={setSelectedCourse}>
+                  <SelectTrigger>
+                    <SelectValue placeholder={text.course} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {courseOptions.map((course) => (
                       <SelectItem key={course} value={course}>
                         {course}
                       </SelectItem>
-                    ))
-                  ) : (
-                    <SelectItem value="EC1">EC1</SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
             {message ? <p className="text-sm text-destructive">{message}</p> : null}
             <Button
               type="submit"
               disabled={
                 saving ||
-                (!firstName.trim() && !profile?.real_name?.trim()) ||
-                (!lastName.trim() && !profile?.last_name?.trim()) ||
+                curriculumLoading ||
                 (!nickname.trim() && !profile?.nickname?.trim()) ||
-                !selectedCourse.trim()
+                !resolvedCourse.trim()
               }
               className="w-full"
             >

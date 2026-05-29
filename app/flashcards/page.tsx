@@ -18,7 +18,7 @@ import {
 import { lessonLabel } from "@/lib/content";
 import { t } from "@/lib/i18n";
 import { resolveVocabMediaUrl } from "@/lib/media";
-import { createClient, supabaseConfigured } from "@/lib/supabase/client";
+import { supabaseConfigured } from "@/lib/supabase/client";
 import { recordStreakActivity } from "@/lib/streak";
 import {
   applyRating,
@@ -81,16 +81,23 @@ export default function FlashcardsPage() {
 
   useEffect(() => {
     if (!user || !supabaseConfigured()) return;
-    const userId = user.id;
 
     async function loadDbProgress() {
-      const supabase = createClient();
-      const { data, error } = await supabase
-        .from("user_flashcard_progress")
-        .select("*")
-        .eq("user_id", userId);
+      const response = await fetch("/api/flashcard-progress", {
+        method: "GET",
+        cache: "no-store",
+      });
 
-      if (!error && data) {
+      if (!response.ok) {
+        setDbProgressMap({});
+        return;
+      }
+
+      const result = (await response.json()) as {
+        progress?: FlashcardProgress[];
+      };
+      const data = result.progress ?? [];
+      if (data.length >= 0) {
         const map: Record<string, FlashcardProgress> = {};
         for (const row of data) {
           map[row.vocab_id] = row as FlashcardProgress;
@@ -309,24 +316,39 @@ export default function FlashcardsPage() {
 
     try {
       if (user && supabaseConfigured()) {
-        const supabase = createClient();
-        await supabase.from("user_flashcard_progress").upsert(
-          {
-            user_id: user.id,
-            vocab_id: activeCard.id,
-            ...next,
+        const response = await fetch("/api/flashcard-progress", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
           },
-          { onConflict: "user_id,vocab_id" }
-        );
+          body: JSON.stringify({
+            vocab_id: activeCard.id,
+            streak_count: next.streak_count,
+            review_count: next.review_count,
+            mastered: next.mastered,
+            due_at: next.due_at,
+            last_reviewed_at: next.last_reviewed_at,
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error("Could not save flashcard progress.");
+        }
+
+        const result = (await response.json()) as {
+          progress?: FlashcardProgress;
+        };
+        const saved = result.progress;
 
         setDbProgressMap((prev) => ({
           ...prev,
-          [activeCard.id]: {
-            id: prev[activeCard.id]?.id ?? `${activeCard.id}`,
-            user_id: user.id,
-            vocab_id: activeCard.id,
-            ...next,
-          },
+          [activeCard.id]:
+            saved ?? {
+              id: prev[activeCard.id]?.id ?? `${activeCard.id}`,
+              user_id: user.id,
+              vocab_id: activeCard.id,
+              ...next,
+            },
         }));
 
         void recordStreakActivity({

@@ -6,10 +6,12 @@ import {
   buildLessonStats,
   defaultLessonAfterLargestCompleted,
 } from "@/lib/course-progress";
-import { createClient, supabaseConfigured } from "@/lib/supabase/client";
-import { Lesson, VocabularyItem } from "@/lib/types";
-import { User } from "@supabase/supabase-js";
+import { useAuth } from "@/components/providers/auth-provider";
+import { supabaseConfigured } from "@/lib/supabase/client";
+import { FlashcardProgress, Lesson, VocabularyItem } from "@/lib/types";
 import { useEffect, useMemo, useState } from "react";
+
+type AppAuthUser = NonNullable<ReturnType<typeof useAuth>["user"]>;
 
 export function useCourseProgress({
   lessons,
@@ -19,7 +21,7 @@ export function useCourseProgress({
 }: {
   lessons: Lesson[];
   vocab: VocabularyItem[];
-  user: User | null;
+  user: AppAuthUser | null;
   selectedCourse?: string | null;
 }) {
   const [masteredMap, setMasteredMap] = useState<Record<string, true>>(() =>
@@ -34,24 +36,27 @@ export function useCourseProgress({
       if (!user || !supabaseConfigured()) return;
 
       setLoading(true);
-      const supabase = createClient();
-      const { data, error } = await supabase
-        .from("user_flashcard_progress")
-        .select("vocab_id")
-        .eq("user_id", user.id)
-        .eq("mastered", true);
+      const response = await fetch("/api/flashcard-progress?mastered=true", {
+        method: "GET",
+        cache: "no-store",
+      });
 
       if (cancelled) return;
 
-      if (error || !data) {
+      if (!response.ok) {
         setMasteredMap({});
         setLoading(false);
         return;
       }
 
+      const result = (await response.json()) as {
+        progress?: FlashcardProgress[];
+      };
+      const data = result.progress ?? [];
+
       const nextMap: Record<string, true> = {};
       for (const row of data) {
-        nextMap[row.vocab_id as string] = true;
+        nextMap[row.vocab_id] = true;
       }
       setMasteredMap(nextMap);
       setLoading(false);
@@ -74,7 +79,7 @@ export function useCourseProgress({
     return () => {
       cancelled = true;
     };
-  }, [user?.id]);
+  }, [user]);
 
   const lessonStats = useMemo(
     () => buildLessonStats(lessons, vocab, masteredMap),

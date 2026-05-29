@@ -3,7 +3,7 @@
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 import { getLocalDay, recordStreakLogin } from "@/lib/streak";
 import { Profile } from "@/lib/types";
-import { User } from "@supabase/supabase-js";
+import { useSession } from "next-auth/react";
 import {
   createContext,
   useContext,
@@ -12,8 +12,14 @@ import {
   useState,
 } from "react";
 
+type AuthUser = {
+  id: string;
+  email?: string | null;
+  name?: string | null;
+};
+
 type AuthContextValue = {
-  user: User | null;
+  user: AuthUser | null;
   profile: Profile | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
@@ -22,67 +28,56 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null | undefined>(undefined);
+  const { data: session, status } = useSession();
+  const [user, setUser] = useState<AuthUser | null | undefined>(undefined);
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
 
   async function refreshProfile() {
-    if (!supabaseConfigured()) {
-      setProfile(null);
-      setUser(null);
-      return;
-    }
-
-    const supabase = createClient();
-    const { data: authData } = await supabase.auth.getUser();
-    const currentUser = authData.user;
-    setUser(currentUser ?? null);
+    const currentUser = session?.user?.id
+      ? {
+          id: session.user.id,
+          email: session.user.email ?? null,
+          name: session.user.name ?? null,
+        }
+      : null;
 
     if (!currentUser) {
+      setUser(null);
       setProfile(null);
       return;
     }
 
-    const { data } = await supabase
-      .from("profiles")
-      .select("id, display_name, real_name, last_name, nickname, selected_course, native_language, is_admin, is_volunteer, ordinals_perfect_streak, has_ordinals_medal, ordinals_medal_awarded_at")
-      .eq("id", currentUser.id)
-      .maybeSingle();
+    setUser(currentUser);
 
-    setProfile((data as Profile | null) ?? null);
+    const response = await fetch("/api/profile", {
+      method: "GET",
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      setProfile(null);
+      return;
+    }
+
+    const result = (await response.json()) as { profile: Profile | null };
+    setProfile(result.profile ?? null);
   }
 
   useEffect(() => {
-    if (!supabaseConfigured()) {
-      return;
-    }
-
-    const supabase = createClient();
-    const timer = setTimeout(() => {
-      void refreshProfile();
-    }, 0);
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      refreshProfile();
-    });
-
-    return () => {
-      clearTimeout(timer);
-      subscription.unsubscribe();
-    };
-  }, []);
+    void refreshProfile();
+  }, [session?.user?.id, status]);
 
   const value = useMemo(
     () => ({
       user: user ?? null,
       profile: profile ?? null,
       loading:
-        supabaseConfigured() &&
-        (user === undefined || (user !== null && profile === undefined)),
+        status === "loading" ||
+        user === undefined ||
+        (user !== null && profile === undefined),
       refreshProfile,
     }),
-    [user, profile]
+    [profile, status, user]
   );
 
   useEffect(() => {

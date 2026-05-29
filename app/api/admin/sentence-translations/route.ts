@@ -9,6 +9,11 @@ type TranslationResponse = {
   simplifiedChinese: string;
 };
 
+function isAdminEmail(email?: string | null) {
+  const configured = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  return Boolean(configured && email?.trim().toLowerCase() === configured);
+}
+
 function extractText(content: unknown) {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
@@ -76,7 +81,7 @@ export async function POST(request: Request) {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (!profile?.is_admin) {
+  if (!profile?.is_admin && !isAdminEmail(user.email)) {
     return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   }
 

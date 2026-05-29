@@ -6,13 +6,14 @@ Mobile-first language learning app to help Spanish and Portuguese speakers learn
 
 - Next.js (App Router)
 - Tailwind CSS + shadcn/ui
-- Supabase (Auth + Postgres + Storage + RLS)
+- Supabase (Postgres + Storage + RLS)
+- NextAuth credentials session layer for app sign-in
 
 ## Features implemented
 
 - Open access curriculum and games (no login required)
 - Optional auth: users can sign in only to save progress
-- Email/password auth + Google auth
+- Email/password auth with NextAuth-backed app sessions
 - Quick language switcher: English, Spanish, Portuguese
 - Thumb-friendly mobile bottom navigation
 - Games:
@@ -53,14 +54,10 @@ cp .env.example .env.local
 
 `schema.sql` now also includes flashcard spaced-repetition tables/policies.
 
-4. In Supabase Auth settings:
+4. Add these auth env vars too:
 
-- Enable Google provider
-- Add redirect URLs:
-  - `http://localhost:3000/profile`
-  - `https://your-production-domain.com/profile`
-- Set site URL to your production origin (not localhost)
-- If you previously added `/auth/callback` for Google, update it to `/profile` so it matches the app's OAuth return URL
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `AUTH_SECRET` (recommended; if omitted, the app falls back to the service role key for NextAuth signing)
 
 5. Create your account via the app (`/profile`), then promote your profile to admin in SQL editor:
 
@@ -116,6 +113,7 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Notes
 
 - If Supabase is not configured yet, the app uses demo lesson/vocab data so UI and gameplay still work.
+- Existing Supabase email/password accounts can migrate on first login. The first successful login creates the local auth record automatically.
 - Keep bucket `vocab` public for direct media playback in flashcards.
 - Keep bucket `patterns` public for direct pattern image rendering.
 - `seed_lessons.sql` creates a Level/Unit/Lesson scaffold with generated titles you can edit in admin.

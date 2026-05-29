@@ -1,4 +1,4 @@
-import { createClient, supabaseConfigured } from "@/lib/supabase/client";
+import { supabaseConfigured } from "@/lib/supabase/client";
 import { UserStreak } from "@/lib/types";
 
 type ActivityType = "flashcards" | "matching" | "quiz";
@@ -46,23 +46,32 @@ export function getLocalDay(date = new Date()) {
 export async function recordStreakLogin() {
   if (!supabaseConfigured()) return;
 
-  const supabase = createClient();
   const localDay = getLocalDay();
   const timeZone = getDeviceTimeZone();
-
-  const { error } = await supabase.rpc("upsert_streak_login", {
-    p_local_day: localDay,
-    p_time_zone: timeZone,
+  const response = await fetch("/api/streak", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    cache: "no-store",
+    body: JSON.stringify({
+      action: "login",
+      localDay,
+      timeZone,
+    }),
   });
 
-  if (error) {
+  if (!response.ok) {
+    const result = (await response.json().catch(() => null)) as
+      | { error?: string }
+      | null;
     console.error("recordStreakLogin failed", {
-      message: error.message,
-      code: error.code,
-      details: error.details,
-      hint: error.hint,
+      localDay,
+      timeZone,
+      status: response.status,
+      error: result?.error ?? "Unknown error",
     });
-    throw error;
+    throw new Error(result?.error ?? "Could not record streak login.");
   }
 }
 
@@ -77,52 +86,63 @@ export async function recordStreakActivity({
 }) {
   if (!supabaseConfigured()) return null;
 
-  const supabase = createClient();
   const localDay = getLocalDay();
   const timeZone = getDeviceTimeZone();
-
-  const { data, error } = await supabase.rpc("record_streak_activity", {
-    p_activity_type: activityType,
-    p_local_day: localDay,
-    p_time_zone: timeZone,
-    p_vocab_id: vocabId ?? null,
-    p_became_mastered: Boolean(becameMastered),
+  const response = await fetch("/api/streak", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    cache: "no-store",
+    body: JSON.stringify({
+      action: "activity",
+      activityType,
+      localDay,
+      timeZone,
+      vocabId: vocabId ?? null,
+      becameMastered: Boolean(becameMastered),
+    }),
   });
 
-  if (error) {
+  if (!response.ok) {
+    const result = (await response.json().catch(() => null)) as
+      | { error?: string }
+      | null;
     console.error("recordStreakActivity failed", {
       activityType,
       localDay,
       timeZone,
-      message: error.message,
-      code: error.code,
-      details: error.details,
-      hint: error.hint,
+      vocabId: vocabId ?? null,
+      becameMastered: Boolean(becameMastered),
+      status: response.status,
+      error: result?.error ?? "Unknown error",
     });
     return null;
   }
 
-  return (data as UserStreak | null) ?? null;
+  const result = (await response.json()) as { streak?: UserStreak | null };
+  return result.streak ?? null;
 }
 
 export async function fetchMyStreak() {
   if (!supabaseConfigured()) return null;
 
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("user_streaks")
-    .select("user_id, current_streak, longest_streak, last_qualified_day")
-    .maybeSingle();
+  const response = await fetch("/api/streak", {
+    method: "GET",
+    cache: "no-store",
+  });
 
-  if (error) {
+  if (!response.ok) {
+    const result = (await response.json().catch(() => null)) as
+      | { error?: string }
+      | null;
     console.error("fetchMyStreak failed", {
-      message: error.message,
-      code: error.code,
-      details: error.details,
-      hint: error.hint,
+      status: response.status,
+      error: result?.error ?? "Unknown error",
     });
     return null;
   }
 
-  return (data as UserStreak | null) ?? null;
+  const result = (await response.json()) as { streak?: UserStreak | null };
+  return result.streak ?? null;
 }

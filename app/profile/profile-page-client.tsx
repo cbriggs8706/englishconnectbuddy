@@ -14,6 +14,7 @@ import { ACTIVITY_MASTERY_THRESHOLD, activityLabel, isMasteryScore } from "@/lib
 import { t } from "@/lib/i18n";
 import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { signIn as nextAuthSignIn, signOut as nextAuthSignOut } from "next-auth/react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
@@ -43,15 +44,6 @@ function GoogleLogo() {
       />
     </svg>
   );
-}
-
-function isLocalOrigin(origin: string) {
-  try {
-    const { hostname } = new URL(origin);
-    return hostname === "localhost" || hostname === "127.0.0.1";
-  } catch {
-    return false;
-  }
 }
 
 export function ProfilePageClient({ authError }: { authError?: string }) {
@@ -119,89 +111,89 @@ export function ProfilePageClient({ authError }: { authError?: string }) {
   }, [user?.id]);
 
   async function saveNames() {
-    if (!supabaseConfigured() || !user) return;
-    const supabase = createClient();
-    const { error } = await supabase
-      .from("profiles")
-      .update({
+    if (!user) return;
+    const response = await fetch("/api/profile", {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
         real_name: (realName ?? profile?.real_name ?? "").trim(),
         last_name: (lastName ?? profile?.last_name ?? "").trim(),
         nickname: (nickname ?? profile?.nickname ?? "").trim(),
-        display_name: (nickname ?? profile?.nickname ?? "").trim(),
         selected_course: resolvedSelectedCourse,
-      })
-      .eq("id", user.id);
-    setMessage(error ? error.message : copy.profileSaved);
+      }),
+    });
+    const result = (await response.json()) as { error?: string };
+    setMessage(response.ok ? copy.profileSaved : result.error ?? copy.supabaseMissing);
     await refreshProfile();
   }
 
   async function handleSignUp() {
-    if (!supabaseConfigured()) {
-      setMessage(copy.supabaseMissing);
+    const chosenCourse = resolvedSelectedCourse;
+    const response = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email,
+        password,
+        course: chosenCourse,
+      }),
+    });
+
+    const result = (await response.json()) as { error?: string };
+    if (!response.ok) {
+      setMessage(result.error ?? copy.supabaseMissing);
       return;
     }
 
-    const supabase = createClient();
-    const chosenCourse = resolvedSelectedCourse;
-    const { error } = await supabase.auth.signUp({
+    const nextAuthResult = await nextAuthSignIn("credentials", {
       email,
       password,
-      options: {
-        data: {
-          course: chosenCourse,
-        },
-      },
+      redirect: false,
     });
-    setMessage(error ? error.message : copy.accountCreated);
+
+    if (nextAuthResult?.error) {
+      setMessage(nextAuthResult.error);
+      return;
+    }
+
+    setMessage(copy.accountCreated);
     await refreshProfile();
   }
 
   async function handleSignIn(event: FormEvent) {
     event.preventDefault();
-    if (!supabaseConfigured()) {
-      setMessage(copy.supabaseMissing);
+    const nextAuthResult = await nextAuthSignIn("credentials", {
+      email,
+      password,
+      redirect: false,
+    });
+
+    if (nextAuthResult?.error) {
+      setMessage(nextAuthResult.error);
       return;
     }
 
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setMessage(error ? error.message : copy.signedIn);
+    setMessage(copy.signedIn);
     await refreshProfile();
   }
 
   async function handleSignOut() {
-    if (!supabaseConfigured()) {
-      setMessage(copy.supabaseMissing);
-      return;
-    }
-
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    await nextAuthSignOut({ redirect: false });
     await refreshProfile();
     setMessage(copy.signedOut);
   }
 
   async function handleGoogleSignIn() {
-    if (!supabaseConfigured()) {
-      setMessage(copy.supabaseMissing);
-      return;
-    }
-
-    const supabase = createClient();
-    const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "");
-    const redirectBase =
-      configuredSiteUrl && !isLocalOrigin(window.location.origin) ? configuredSiteUrl : window.location.origin;
-    const callbackUrl = new URL("/profile", redirectBase);
     setMessage(null);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: callbackUrl.toString(),
-      },
+    const result = await nextAuthSignIn("google", {
+      callbackUrl: "/profile",
     });
-
-    if (error) {
-      setMessage(error.message);
+    if (result?.error) {
+      setMessage(result.error);
     }
   }
 
