@@ -34,6 +34,8 @@ export default function Home() {
 			speakDescription: string
 			questionsTitle: string
 			questionsDescription: string
+			conversationsTitle: string
+			conversationsDescription: string
 		}
 	> = {
 		en: {
@@ -49,6 +51,9 @@ export default function Home() {
 			questionsTitle: 'Questions',
 			questionsDescription:
 				"Build 4 real-life questions and answers from this week's lesson, then check them off as you use them.",
+			conversationsTitle: 'Conversations',
+			conversationsDescription:
+				'Practice assigned lesson phrases and repeat them to earn 50 points each week.',
 		},
 		es: {
 			memorizeVocabulary: 'Memoriza vocabulario',
@@ -63,6 +68,9 @@ export default function Home() {
 			questionsTitle: 'Preguntas',
 			questionsDescription:
 				'Crea 4 preguntas y respuestas de la vida real de la lección de esta semana y márcalas cuando las uses.',
+			conversationsTitle: 'Conversaciones',
+			conversationsDescription:
+				'Practica frases asignadas de la lección y repítelas para ganar 50 puntos cada semana.',
 		},
 		pt: {
 			memorizeVocabulary: 'Memorize vocabulário',
@@ -77,6 +85,9 @@ export default function Home() {
 			questionsTitle: 'Perguntas',
 			questionsDescription:
 				'Monte 4 perguntas e respostas da vida real a partir da lição desta semana e marque cada uma quando a usar.',
+			conversationsTitle: 'Conversas',
+			conversationsDescription:
+				'Pratique frases atribuídas da lição e repita-as para ganhar 50 pontos por semana.',
 		},
 		sw: {
 			memorizeVocabulary: 'Kariri msamiati',
@@ -91,6 +102,9 @@ export default function Home() {
 			questionsTitle: 'Maswali',
 			questionsDescription:
 				'Tengeneza maswali na majibu 4 ya maisha halisi kutoka somo la wiki hii, kisha weka alama unapoyatumia.',
+			conversationsTitle: 'Mazungumzo',
+			conversationsDescription:
+				'Fanya mazoezi ya vishazi vya somo na uvirudie ili kupata pointi 50 kila wiki.',
 		},
 		chk: {
 			memorizeVocabulary: 'Chemeni kapas',
@@ -105,6 +119,9 @@ export default function Home() {
 			questionsTitle: 'Kapas ais',
 			questionsDescription:
 				'Fori 4 kapas ais me answers fan iten manawom seni lesson non wik kei, iwe check-iir fan ew omw ka angei.',
+			conversationsTitle: 'Conversations',
+			conversationsDescription:
+				'Practice assigned lesson phrases and repeat them to earn 50 points each week.',
 		},
 		zh: {
 			memorizeVocabulary: '记忆词汇',
@@ -119,6 +136,9 @@ export default function Home() {
 			questionsTitle: '问题练习',
 			questionsDescription:
 				'根据本周课程编写 4 个真实生活中的问题和答案，并在你使用后逐一勾选。',
+			conversationsTitle: '对话',
+			conversationsDescription:
+				'练习已分配分数的课程短语，重复练习，每周获得 50 分。',
 		},
 	}
 	const homePageCopy = homePageCopyByLanguage[language]
@@ -327,6 +347,13 @@ export default function Home() {
 							description={homePageCopy.questionsDescription}
 							href="/questions"
 							tone="yellow"
+							cta={copy.play}
+						/>
+						<GameCard
+							title={homePageCopy.conversationsTitle}
+							description={homePageCopy.conversationsDescription}
+							href="/conversations"
+							tone="teal"
 							cta={copy.play}
 						/>
 					</div>

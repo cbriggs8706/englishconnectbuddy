@@ -34,6 +34,7 @@ export type VocabularyItem = {
   swahili_text?: string | null;
   chuukese_text?: string | null;
   chinese_text?: string | null;
+  conversation_points?: number;
   spanish_transliteration: string | null;
   portuguese_transliteration: string | null;
   ipa: string | null;

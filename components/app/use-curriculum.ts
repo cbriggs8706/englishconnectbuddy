@@ -38,6 +38,7 @@ type PhraseRow = {
   spa: string;
   por: string;
   eng_audio: string | null;
+  conversation_points: number | null;
 };
 
 function lessonLookupKey(course: string, lessonNumber: number) {
@@ -197,6 +198,7 @@ export function useCurriculum() {
             swahili_text: word.swa,
             chuukese_text: word.chk,
             chinese_text: word.zhs,
+            conversation_points: 0,
             spanish_transliteration: word.spa_transliteration,
             portuguese_transliteration: word.por_transliteration,
             ipa: word.ipa,
@@ -226,6 +228,7 @@ export function useCurriculum() {
             swahili_text: null,
             chuukese_text: null,
             chinese_text: null,
+            conversation_points: phrase.conversation_points ?? 0,
             spanish_transliteration: null,
             portuguese_transliteration: null,
             ipa: null,

@@ -39,6 +39,7 @@ type PlainPhraseRow = {
   chk: string;
   zhs: string;
   eng_audio: string | null;
+  conversation_points: number;
   created_at: string;
   updated_at: string;
 };
@@ -138,7 +139,7 @@ async function fetchAllPlainPhrases() {
     const to = from + pageSize - 1;
     const { data, error } = await supabase
       .from("phrases")
-      .select("id, course, lesson, eng, spa, por, swa, chk, zhs, eng_audio, created_at, updated_at")
+      .select("id, course, lesson, eng, spa, por, swa, chk, zhs, eng_audio, conversation_points, created_at, updated_at")
       .is("pattern_slot", null)
       .is("kind", null)
       .order("course", { ascending: true })
@@ -164,6 +165,7 @@ async function fetchAllPlainPhrases() {
         swa: "",
         chk: "",
         zhs: "",
+        conversation_points: 0,
       })) as PlainPhraseRow[];
 
       rows.push(...legacyBatch);
@@ -326,7 +328,14 @@ export default function AdminSentencePage() {
       return saved;
     }
 
-    const { data, error } = await supabase.from("phrases").insert(payload).select("*").single();
+    const { data, error } = await supabase
+      .from("phrases")
+      .insert({
+        ...payload,
+        conversation_points: 0,
+      })
+      .select("*")
+      .single();
     if (error) throw error;
 
     const saved = data as PlainPhraseRow;
@@ -635,6 +644,39 @@ export default function AdminSentencePage() {
     }
   }
 
+  async function saveConversationPoints(sentence: PlainPhraseRow, rawValue: string) {
+    if (!supabaseConfigured()) {
+      setMessage(copy.supabaseMissing);
+      return;
+    }
+
+    const nextPoints = Math.max(0, Number.parseInt(rawValue, 10) || 0);
+    setBusySentenceId(sentence.id);
+    setMessage(null);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("phrases")
+        .update({
+          conversation_points: nextPoints,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", sentence.id)
+        .select("*")
+        .single();
+
+      if (error) throw error;
+
+      const saved = data as PlainPhraseRow;
+      setPhrases((current) => sortPhrases(current.map((phrase) => (phrase.id === saved.id ? saved : phrase))));
+      setMessage(nextPoints > 0 ? "Conversation points saved. This sentence will appear in Conversations." : "Conversation points cleared.");
+    } catch (error) {
+      setMessage(extractErrorMessage(error, "Could not save conversation points."));
+    } finally {
+      setBusySentenceId(null);
+    }
+  }
+
   return (
     <AdminShell title={copy.addSentence}>
       <AdminGate>
@@ -855,6 +897,27 @@ export default function AdminSentencePage() {
                           ) : (
                             <p className="mt-1 text-sm font-bold text-emerald-700">All translations filled</p>
                           )}
+                        </div>
+                        <div className="flex items-end gap-2">
+                          <div className="space-y-1">
+                            <Label htmlFor={`conversation-points-${sentence.id}`} className="text-sm font-extrabold text-slate-700">
+                              Conversation points
+                            </Label>
+                            <Input
+                              id={`conversation-points-${sentence.id}`}
+                              type="number"
+                              min={0}
+                              inputMode="numeric"
+                              defaultValue={sentence.conversation_points}
+                              disabled={busySentenceId === sentence.id}
+                              className="h-11 w-28 rounded-2xl border-2 border-emerald-200 bg-white text-lg font-black text-slate-950"
+                              onBlur={(event) => {
+                                if (Number.parseInt(event.currentTarget.value, 10) !== sentence.conversation_points) {
+                                  void saveConversationPoints(sentence, event.currentTarget.value);
+                                }
+                              }}
+                            />
+                          </div>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           <Button
