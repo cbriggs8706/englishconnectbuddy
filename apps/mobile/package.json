@@ -1,0 +1,43 @@
+{
+  "name": "mobile",
+  "version": "1.0.0",
+  "main": "expo-router/entry",
+  "dependencies": {
+    "@englishconnectbuddy/auth": "workspace:*",
+    "@englishconnectbuddy/core": "workspace:*",
+    "@englishconnectbuddy/db": "workspace:*",
+    "@englishconnectbuddy/types": "workspace:*",
+    "@expo/dom-webview": "~55.0.6",
+    "@expo/log-box": "55.0.12",
+    "@expo/metro-runtime": "~55.0.11",
+    "@supabase/supabase-js": "^2.96.0",
+    "expo": "~55.0.27",
+    "expo-constants": "~55.0.16",
+    "expo-linking": "~55.0.16",
+    "expo-router": "~55.0.16",
+    "expo-secure-store": "^55.0.15",
+    "expo-status-bar": "~55.0.6",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-native": "0.83.6",
+    "react-native-safe-area-context": "~5.6.2",
+    "react-native-screens": "4.23.0",
+    "react-native-url-polyfill": "^3.0.0",
+    "react-native-web": "^0.21.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.2",
+    "typescript": "~5.9.3"
+  },
+  "scripts": {
+    "start": "expo start --clear",
+    "start:lan": "expo start --host lan --clear",
+    "start:localhost": "expo start --host localhost --clear",
+    "start:tunnel": "expo start --tunnel --clear",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit"
+  },
+  "private": true
+}

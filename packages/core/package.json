@@ -1,0 +1,55 @@
+{
+  "name": "@englishconnectbuddy/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./activity-mastery": {
+      "types": "./src/activity-mastery.ts",
+      "default": "./src/activity-mastery.ts"
+    },
+    "./app-url": {
+      "types": "./src/app-url.ts",
+      "default": "./src/app-url.ts"
+    },
+    "./content": {
+      "types": "./src/content.ts",
+      "default": "./src/content.ts"
+    },
+    "./conversation-buddy": {
+      "types": "./src/conversation-buddy.ts",
+      "default": "./src/conversation-buddy.ts"
+    },
+    "./curriculum": {
+      "types": "./src/curriculum.ts",
+      "default": "./src/curriculum.ts"
+    },
+    "./course-progress": {
+      "types": "./src/course-progress.ts",
+      "default": "./src/course-progress.ts"
+    },
+    "./quiz": {
+      "types": "./src/quiz.ts",
+      "default": "./src/quiz.ts"
+    },
+    "./ordinals": {
+      "types": "./src/ordinals.ts",
+      "default": "./src/ordinals.ts"
+    },
+    "./spaced-repetition": {
+      "types": "./src/spaced-repetition.ts",
+      "default": "./src/spaced-repetition.ts"
+    },
+    "./unscramble": {
+      "types": "./src/unscramble.ts",
+      "default": "./src/unscramble.ts"
+    }
+  },
+  "dependencies": {
+    "@englishconnectbuddy/types": "workspace:*"
+  }
+}
